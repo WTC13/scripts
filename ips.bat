@@ -1,4 +1,2 @@
 @echo off
-cls
-python ips.py
-pause
+start /b pythonw ips.py
