@@ -36,12 +36,18 @@ clear
 
 # Loop principal de atualização estática sem piscar
 while true; do
+
     # Move o cursor de volta para o topo da tela
     echo -ne "${MOVER_TOPO}"
 
     echo -e "${AZUL}========================================================================${RESET}${LIMPAR_LINHA}"
-    echo -e "${AZUL}         PAINEL DE DIAGNÓSTICO DE REDE (TERMINAL EM TEMPO REAL)        ${RESET}${LIMPAR_LINHA}"
+    echo -e "${AZUL}         PAINEL DE DIAGNÓSTICO DE REDE (TERMINAL EM TEMPO REAL)         ${RESET}${LIMPAR_LINHA}"
+    echo -e "${AZUL}         Desenvolvido por: Wendell Timóteo | v1.0                       ${RESET}${LIMPAR_LINHA}"
+    echo -e "${AZUL}         DATA CRIACAO  : 2026-08-25                                     ${RESET}${LIMPAR_LINHA}"
+    echo -e "${AZUL}         VERSAO        : 1.0.0                                          ${RESET}${LIMPAR_LINHA}"
+    echo -e "${AZUL}         Copyright (c) 2026 Wendell Timóteo.                            ${RESET}${LIMPAR_LINHA}"
     echo -e "${AZUL}========================================================================${RESET}${LIMPAR_LINHA}"
+
     echo -e "${LIMPAR_LINHA}"
 
     # 2. VARREDURA DAS NUCS E DISPOSITIVOS (.21 até .39)
