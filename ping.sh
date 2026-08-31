@@ -20,7 +20,8 @@ AMARELO="\033[1;33m"
 AZUL="\033[1;34m"
 RESET="\033[0m"
 
-MOVER_TOPO="\033[H"      # Move cursor para o topo
+# Posiciona o cursor exatamente na Linha 9 (abaixo do cabeçalho de patente)
+POSICIONAR_CORPO="\033[9;1H"
 LIMPAR_LINHA="\033[K"    # Limpa até o fim da linha
 
 CIRCULO="●"
@@ -31,11 +32,19 @@ ping_rapido() {
     return $?
 }
 
-# Limpa o terminal completamente só na inicialização
+# 1. LIMPEZA INICIAL DA TELA
 clear
 
-# 1. BUSCA O CONCENTRADOR VIA SSH (Ignorando linhas comentadas com # ou ;)
+# 2. RENDERIZAÇÃO ÚNICA DO CABEÇALHO (FIXO - NÃO REESCREVE)
+echo -e "${AZUL}========================================================================${RESET}"
+echo -e "${AZUL}         PAINEL DE DIAGNÓSTICO DE REDE (TERMINAL EM TEMPO REAL)        ${RESET}"
+echo -e "${AZUL}         Desenvolvido por : Wendell Timóteo                            ${RESET}"
+echo -e "${AZUL}         Criado em        : 2026-08-25 | Versão: 1.0.0                  ${RESET}"
+echo -e "${AZUL}         Copyright (c) 2026 Wendell Timóteo. Todos os direitos reserv. ${RESET}"
+echo -e "${AZUL}========================================================================${RESET}"
 echo -e "${AMARELO}Buscando Concentrador via SSH no servidor...${RESET}"
+
+# 3. BUSCA O CONCENTRADOR VIA SSH (Ignorando linhas comentadas com # ou ;)
 IP_CONCENTRADOR=$(sshpass -p "$SENHA_LINUX" ssh -o StrictHostKeyChecking=no -o ConnectTimeout=3 "${USUARIO_LINUX}@${IP_SERVIDOR}" \
 "echo '$SENHA_LINUX' | sudo -S cat $CAMINHO_ARQUIVO" 2>/dev/null \
 | awk '/\[DISPOSITIVOS\]/{flag=1; next} /^\[/{flag=0} flag' \
@@ -44,26 +53,20 @@ IP_CONCENTRADOR=$(sshpass -p "$SENHA_LINUX" ssh -o StrictHostKeyChecking=no -o C
 | head -n 1 \
 | cut -d',' -f3 | cut -d':' -f1 | tr -d ' ')
 
-clear
+# Limpa a linha de "Buscando Concentrador..." para iniciar a área de atualização
+echo -ne "\033[7;1H${LIMPAR_LINHA}"
 
-# Loop principal de atualização em tempo real
+# Loop principal de atualização em tempo real (Apenas do corpo)
 while true; do
 
-    echo -ne "${MOVER_TOPO}"
-
-    echo -e "${AZUL}========================================================================${RESET}${LIMPAR_LINHA}"
-    echo -e "${AZUL}         PAINEL DE DIAGNÓSTICO DE REDE (TERMINAL EM TEMPO REAL)        ${RESET}${LIMPAR_LINHA}"
-    echo -e "${AZUL}         Desenvolvido por : Wendell Timóteo                            ${RESET}${LIMPAR_LINHA}"
-    echo -e "${AZUL}         Criado em        : 2026-08-25 | Versão: 1.0.0                  ${RESET}${LIMPAR_LINHA}"
-    echo -e "${AZUL}         Copyright (c) 2026 Wendell Timóteo. Todos os direitos reserv. ${RESET}${LIMPAR_LINHA}"
-    echo -e "${AZUL}========================================================================${RESET}${LIMPAR_LINHA}"
-    echo -e "${LIMPAR_LINHA}"
+    # Salta o cursor diretamente para a linha 9, preservando as 8 linhas do topo
+    echo -ne "${POSICIONAR_CORPO}"
 
     # Direcionador de Pings Paralelos
     DIR_PING="/tmp/pings_status"
     mkdir -p "$DIR_PING"
 
-    # 2. SELEÇÃO E PING PARALELO DE NUCS E DISPOSITIVOS
+    # PING PARALELO DE NUCS E DISPOSITIVOS
     for final in $(seq 21 39); do
         ip_nuc="192.168.212.${final}"
         (
@@ -75,7 +78,7 @@ while true; do
         ) &
     done
 
-    # Disparar Pings do TOOLS em Paralelo
+    # PING PARALELO DO TOOLS
     tools_ips=("192.168.212.90" "192.168.212.1" "8.8.8.8" "8.8.4.4")
     [ -n "$IP_CONCENTRADOR" ] && tools_ips+=("$IP_CONCENTRADOR")
 
@@ -89,7 +92,7 @@ while true; do
         ) &
     done
 
-    # Mapeamento do cálculo de dispositivos por NUC
+    # MAPEAMENTO E PING DOS DISPOSITIVOS DE CADA NUC
     for final in $(seq 21 39); do
         ip_nuc="192.168.212.${final}"
         d1=$((final % 10))
@@ -114,10 +117,10 @@ while true; do
         done
     done
 
-    # Aguarda todos os pings em paralelo finalizarem
+    # Aguarda todos os pings em segundo plano finalizarem
     wait
 
-    # 3. RENDERIZAÇÃO DA TELA (LEITURA RÁPIDA DOS RESULTADOS)
+    # 4. RENDERIZAÇÃO DO CORPO ABAIXO DO CABEÇALHO
     for final in $(seq 21 39); do
         ip_nuc="192.168.212.${final}"
         status_nuc=$(cat "$DIR_PING/$ip_nuc" 2>/dev/null)
